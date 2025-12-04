@@ -1,0 +1,73 @@
+###############################################
+# PRÁCTICA: ANOVA + DUNNETT + TUKEY EN R
+# Tema: Restauración de laguna costera y macroinvertebrados
+###############################################
+
+# -----------------------------------------
+# 1. Generación de datos simulados
+# -----------------------------------------
+
+set.seed(123)  # para reproducibilidad
+
+control <- rnorm(12, mean = 80, sd = 10)
+tA      <- rnorm(12, mean = 90, sd = 12)
+tB      <- rnorm(12, mean = 75, sd = 11)
+tC      <- rnorm(12, mean = 105, sd = 15)
+
+abundancia <- c(control, tA, tB, tC)
+grupo <- factor(rep(c("Control", "A", "B", "C"), each = 12))
+
+datos <- data.frame(grupo, abundancia)
+
+head(datos)
+
+# -----------------------------------------
+# 2. Gráfico exploratorio
+# -----------------------------------------
+boxplot(abundancia ~ grupo,
+        col = c("lightgray","lightblue","lightgreen","lightpink"),
+        main = "Abundancia de macroinvertebrados por tratamiento",
+        ylab = "Organismos/m²")
+
+# -----------------------------------------
+# 3. ANOVA de un factor
+# -----------------------------------------
+
+modelo <- aov(abundancia ~ grupo, data = datos)
+summary(modelo)
+
+# Interpretación:
+# Si el p-value < 0.05, existen diferencias significativas
+# entre al menos dos tratamientos.
+
+# -----------------------------------------
+# 4. Prueba de Tukey (comparaciones entre TODOS)
+# -----------------------------------------
+
+tukey <- TukeyHSD(modelo)
+tukey
+
+# Para ver el gráfico:
+plot(tukey, las = 1, col = "blue")
+
+# -----------------------------------------
+# 5. Prueba de Dunnett (comparaciones contra el CONTROL)
+# -----------------------------------------
+
+# Instalar paquetes necesarios
+if(!require(multcomp)) install.packages("multcomp")
+library(multcomp)
+
+# Modelo lineal general
+modelo_glm <- lm(abundancia ~ grupo)
+
+# Comparación Dunnett:
+dunnett <- glht(modelo_glm, linfct = mcp(grupo = "Dunnett"))
+summary(dunnett)
+plot(dunnett)
+
+# Interpretación:
+# Dunnett compara A vs Control, B vs Control y C vs Control.
+# Es más apropiada cuando solo importa saber si un tratamiento
+# mejora o empeora respecto al control.
+
